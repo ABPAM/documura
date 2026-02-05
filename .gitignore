@@ -1,0 +1,10 @@
+db/
+.env
+
+.docker/local/
+.docker/staging/
+.docker/deploy/
+.docker/prod/
+
+!.docker/templates/
+!.docker/template.sh

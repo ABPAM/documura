@@ -1,0 +1,64 @@
+services:
+  documura-nginx:
+    container_name: documura-${BUILD_ENV}-nginx
+    image: nginx:alpine
+    environment:
+      - BUILD_ENV=${BUILD_ENV}
+      - API_URL=${API_URL}
+    volumes:
+      - './.docker/${BUILD_ENV}/nginx:/etc/nginx/templates'
+      - './app/public:/app/public'
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.documura-${BUILD_ENV}-nginx.rule=Host(`${API_URL}`)"
+      - "traefik.http.routers.documura-${BUILD_ENV}-nginx.entrypoints=web"
+      - "traefik.http.services.documura-${BUILD_ENV}-nginx.loadbalancer.server.port=80"
+    depends_on:
+      - documura-app
+    networks:
+      - documura-network
+    restart: unless-stopped
+    profiles:
+      - prods
+      - staging
+
+  documura-client:
+    build:
+      context: client
+      dockerfile: ../.docker/${BUILD_ENV}/client.Dockerfile
+    expose:
+      - "3000"
+    volumes:
+      - './client:/client'
+    container_name: documura-${BUILD_ENV}-client
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.documura-${BUILD_ENV}-client.rule=Host(`${CLIENT_URL}`)"
+      - "traefik.http.routers.documura-${BUILD_ENV}-client.entrypoints=web"
+      - "traefik.http.services.documura-${BUILD_ENV}-client.loadbalancer.server.port=3000"
+    restart: unless-stopped
+    networks:
+      - documura-network
+
+  documura-api:
+    build:
+      context: api
+      dockerfile: ../.docker/${BUILD_ENV}/api.Dockerfile
+    expose:
+      - "5000"
+    volumes:
+      - './api:/api'
+    container_name: documura-${BUILD_ENV}-api
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.documura-${BUILD_ENV}-api.rule=Host(`${API_URL}`)"
+      - "traefik.http.routers.documura-${BUILD_ENV}-api.entrypoints=web"
+      - "traefik.http.services.documura-${BUILD_ENV}-api.loadbalancer.server.port=5000"
+    restart: unless-stopped
+    networks:
+      - documura-network
+
+networks:
+  documura-network:
+    name: ${TRAEFIK_NETWORK}
+    external: true
